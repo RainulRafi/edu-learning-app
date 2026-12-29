@@ -5,6 +5,8 @@ import '../../../core/network/api_client.dart';
 import '../../../core/storage/local_store.dart';
 import 'models.dart';
 
+import 'dart:math';
+
 class CourseRepository {
   CourseRepository(this._dio, this._store);
 
@@ -18,7 +20,7 @@ class CourseRepository {
     final cached = await _store.read(path);
     if (cached != null) yield cached;
     try {
-      final response = await _dio.get(path);
+      final response = await _getWithRetry(path);
       final Object fresh = response.data['data'];
       await _store.write(path, fresh);
       yield fresh;
@@ -106,6 +108,27 @@ class CourseRepository {
       ..removeWhere((p) => p['lessonId'] == saved['lessonId'])
       ..add(saved);
     await _store.write(key, cached);
+  }
+
+  Future<Response<dynamic>> _getWithRetry(String path) async {
+    for (var attempt = 0; ; attempt++) {
+      try {
+        return await _dio.get(path);
+      } on DioException catch (e) {
+        final status = e.response?.statusCode;
+        final temporary = status == null || status == 429 || status >= 500;
+        if (!temporary || attempt == 2) rethrow;
+        final wait = int.tryParse(
+          e.response?.headers.value('retry-after') ?? '',
+        );
+        await Future<void>.delayed(
+          Duration(
+            seconds: wait ?? 1 << attempt,
+            milliseconds: Random().nextInt(500),
+          ),
+        );
+      }
+    }
   }
 }
 
