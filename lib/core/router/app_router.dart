@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/login_screen.dart';
+import '../../features/courses/presentation/courses_screen.dart';
+import '../../features/courses/presentation/lesson_screen.dart';
+import '../../features/courses/presentation/lessons_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
@@ -29,18 +32,23 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(
         path: '/',
-        builder: (_, _) => Scaffold(
-          appBar: AppBar(
-            title: const Text('Edu Learning'),
-            actions: [
-              IconButton(
-                tooltip: 'Log out',
-                icon: const Icon(Icons.logout),
-                onPressed: () => ref.read(authProvider.notifier).logout(),
+        builder: (_, _) => const CoursesScreen(),
+        routes: [
+          GoRoute(
+            path: 'courses/:courseId',
+            builder: (_, state) =>
+                LessonsScreen(courseId: state.pathParameters['courseId']!),
+            routes: [
+              GoRoute(
+                path: 'lessons/:lessonId',
+                builder: (_, state) => LessonScreen(
+                  courseId: state.pathParameters['courseId']!,
+                  lessonId: state.pathParameters['lessonId']!,
+                ),
               ),
             ],
           ),
-        ),
+        ],
       ),
     ],
   );
