@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/storage/local_store.dart';
+import '../../courses/data/course_repository.dart';
 import '../data/auth_repository.dart';
 
 class AuthController extends AsyncNotifier<bool> {
@@ -16,11 +18,17 @@ class AuthController extends AsyncNotifier<bool> {
 
   Future<void> login(String email, String password) async {
     await ref.read(authRepositoryProvider).login(email, password);
+    await ref.read(localStoreProvider).claim(email.toLowerCase());
     state = const AsyncData(true);
   }
 
   Future<void> logout() async {
+    final courses = ref.read(courseRepositoryProvider);
+    await courses.sync();
+    // Unsent progress is kept for this student's next login
+    final unsent = await courses.pendingLessons();
     await ref.read(authRepositoryProvider).logout();
+    if (unsent.isEmpty) await ref.read(localStoreProvider).clear();
     state = const AsyncData(false);
   }
 }
