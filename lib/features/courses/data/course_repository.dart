@@ -20,7 +20,7 @@ class CourseRepository {
     final cached = await _store.read(path);
     if (cached != null) yield cached;
     try {
-      final response = await _dio.get(path);
+      final response = await _getWithRetry(path);
       final Object fresh = response.data['data'];
       await _store.write(path, fresh);
       yield fresh;
